@@ -85,6 +85,40 @@ A raw Ethernet frame is given as a hex dump, with no capture file and no Wiresha
 
 ---
 
+## Kerberos – Authentication
+
+- **Date:** December 15, 2026
+- **Points:** 10
+- **Type:** network capture analysis (`.pcap`) + offline password cracking
+- **Tools:** Wireshark, hashcat (Kali Linux)
+
+### Context
+
+The SOC team of a fictional company asks for help with a suspicious Kerberos logon. From a network capture, the goal is to identify the user and recover their password.
+
+### What I learned
+
+- **How a Kerberos logon unfolds** in Active Directory, as seen on the wire (port 88):
+  1. a first `AS-REQ` without proof of identity;
+  2. the KDC answers `PREAUTH_REQUIRED`;
+  3. a second `AS-REQ` with **pre-authentication**: a timestamp encrypted with a key derived from the user's password (`PA-ENC-TIMESTAMP`);
+  4. `AS-REP` returns the TGT; `TGS-REQ` / `TGS-REP` request a service ticket; the client then uses it (here, an SMB session).
+- **Why pre-authentication can be attacked:** the encrypted timestamp never reveals the password, but anyone who captures it can test candidate passwords **offline**, with no lockout and no logs on the domain controller.
+- The fields that matter: the **etype** (encryption type), the **cname** (user) and the **realm** (domain). With AES (etype 17/18), the user and realm act as a **salt**, so they must be copied exactly, case included.
+- Building the hash in the format the cracking tool expects, by matching each field of the tool's example hash.
+- Two terminal lessons learned the hard way:
+  - an unquoted or double-quoted `$` in a shell command is expanded as a variable: use single quotes or an editor to write hashes to a file;
+  - hashcat treats a missing file name as a literal hash, which produces a misleading parsing error: check paths first.
+- The flag format expected the **userPrincipalName** (`user@domain`), not just the username.
+
+### SOC perspective
+
+- **Strong encryption does not save a weak password.** The exchange used AES256, the best Kerberos offers, yet a common password fell in seconds from a public wordlist. AES only slows each guess down (thousands of key-derivation iterations), it does not make a weak password safe.
+- What to watch on the domain controller: repeated pre-authentication failures (event ID 4771), unusual `AS-REQ` volumes, and requests downgraded to RC4 (etype 23) where AES is expected.
+- Remediation: a password policy that bans passwords found in breach lists, long passphrases for users, reset of any exposed account, and protection of network segments where Kerberos traffic could be captured.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
