@@ -54,6 +54,37 @@ A network capture contains a Telnet session. The goal is to recover the user's p
 
 ---
 
+## ETHERNET – Frame
+
+- **Date:** December 15, 2026
+- **Points:** 5
+- **Type:** manual decoding of a raw frame (hexadecimal)
+- **Tools:** none for the parsing (done by hand), then CyberChef
+
+### Context
+
+A raw Ethernet frame is given as a hex dump, with no capture file and no Wireshark. The goal is to extract the interesting data it carries.
+
+### What I learned
+
+- A frame is a set of **nested envelopes**: each layer adds its own header in front of the data of the layer above. Decoding means opening them one by one, from the outside in.
+- Reading hex: **two hex characters = one byte**. Line breaks in a dump mean nothing; the frame is one continuous stream of bytes.
+- Each header **announces the next one**:
+  - the Ethernet **EtherType** (bytes 13–14): `08 00` = IPv4, `86 dd` = IPv6;
+  - the IPv6 **Next Header** field: `06` = TCP, `11` = UDP.
+- Header sizes: Ethernet is 14 bytes, IPv6 is a fixed 40 bytes (unlike IPv4), and TCP is **variable**: its length is given by the *data offset* field (first hex digit of the 13th TCP byte × 4). Here, TCP options made it 32 bytes instead of 20.
+- The destination port identifies the application: port 80, so HTTP, a cleartext protocol.
+- The HTTP request carried credentials that were only **encoded**, not encrypted. Encoding has no key: anyone can reverse it instantly.
+
+### SOC perspective
+
+- **Encoding is not encryption.** An authentication scheme that only encodes credentials offers no protection without TLS: on plain HTTP, it is as good as cleartext.
+- Alert to look for: authentication headers sent over port 80 instead of 443.
+- Remediation: enforce HTTPS, retire weak authentication schemes, reset any credentials seen in cleartext.
+- Being able to read a frame by hand means understanding what Wireshark shows, and being able to spot when a tool misparses something.
+
+---
+
 ## Key takeaway from this series
 
-Legacy protocols (FTP, Telnet) were designed before network confidentiality was a concern. Spotting them in a capture and explaining why they are a problem is one of an analyst's basic reflexes.
+Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
