@@ -253,6 +253,31 @@ An LDAP directory is exposed on the network. An intruder has set up a new branch
 
 ---
 
+## Bluetooth – Unknown File
+
+- **Date:** December 16, 2026
+- **Type:** file identification + Bluetooth capture analysis
+- **Tools:** `file`, Wireshark, `sha1sum` (Kali Linux)
+
+### Context
+
+A file with a meaningless `.bin` extension was recovered from a hacker's computer. It comes from an exchange between a computer and a phone. The goal is to identify the phone: its Bluetooth address and its name.
+
+### What I learned
+
+- **Identify before opening.** `file` ignores the extension and reads the first bytes (the magic number). Here it revealed a **BTSnoop** log, the format Android and other systems use to record Bluetooth HCI traffic, which Wireshark opens natively.
+- **HCI** (Host Controller Interface) is the link between the operating system and the Bluetooth chip: the capture shows the commands the computer sends and the events the chip returns.
+- When a computer connects to a device, it asks for its name: the **Remote Name Request Complete** event holds both the device address and its name. The capture also contains the computer's own address, so the two must not be confused.
+- **The OUI** (first three bytes of a MAC address) identifies the manufacturer. Wireshark resolved it automatically, and it matched the model reference found in the device name: two independent clues confirming each other.
+- `echo -n` when hashing a string: without `-n`, a hidden newline changes the hash. Testing the command on the example from the statement first is a cheap way to validate the method.
+
+### SOC perspective
+
+- Bluetooth logs and pairing records are forensic artefacts: they tie a computer to specific devices (make, model, address), which helps reconstruct who connected what and when.
+- A file's extension proves nothing: an analyst always checks the real format before drawing conclusions, as attackers often rename files to hide them.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
