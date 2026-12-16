@@ -195,6 +195,35 @@ A DNS server, listening on a non-standard port, is authoritative for a domain. T
 
 ---
 
+## CISCO – Password
+
+- **Date:** December 16, 2026
+- **Type:** configuration file analysis + hash verification
+- **Tools:** Cisco type 7 decoder, openssl (Kali Linux)
+
+### Context
+
+A Cisco router configuration file is provided. The goal is to recover the `enable` password, which grants full administrative access.
+
+### What I learned
+
+- **Cisco password types are not equal:**
+  - **type 0:** cleartext;
+  - **type 7:** a XOR with a fixed key that is public and identical on every Cisco device. It is obfuscation, reversible instantly, not protection;
+  - **type 5:** salted MD5 (md5crypt, format `$1$salt$hash`), a real one-way hash;
+  - types 8 and 9 (PBKDF2, scrypt) are the modern, recommended ones.
+- **Weak passwords leak information about strong ones.** Decoding the type 7 passwords revealed a naming pattern shared by the administrator. That pattern gave a strong candidate for the type 5 hash, without any wordlist.
+- **Verify, don't guess:** rehash the candidate with the same salt (`openssl passwd -1 -salt <salt> '<candidate>'`) and compare it with the stored hash. You never go from the hash back to the password; you hash candidates and compare.
+- My mistake on the way: I first fed the stored hash to openssl as if it were the password. The input must always be the cleartext candidate.
+
+### SOC perspective
+
+- Any type 7 or type 0 password in a configuration should be treated as compromised: configs end up in backups, tickets and Git repositories.
+- Password reuse and predictable patterns break strong hashing: once one password is known, the others follow.
+- Remediation: `service password-encryption` is not enough; use `enable algorithm-type scrypt secret` (type 9), unique passwords, and centralised authentication (TACACS+ / RADIUS). Keep network device configs out of shared storage.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
