@@ -168,6 +168,32 @@ A capture contains a series of pings sent with increasing TTL values. The goal i
 
 ---
 
+## DNS – Zone Transfer
+
+- **Date:** December 16, 2026
+- **Type:** live DNS reconnaissance
+- **Tools:** dig (Kali Linux)
+
+### Context
+
+A DNS server, listening on a non-standard port, is authoritative for a domain. The goal is to retrieve a secret hidden in the zone.
+
+### What I learned
+
+- **A DNS zone** is the set of records for a domain: A / AAAA (name to IP), MX (mail servers), NS (name servers), CNAME (aliases), TXT (free text), with an SOA record marking the start and end of the zone.
+- **Zone transfer (AXFR)** is a legitimate feature: it replicates the whole zone from the primary server to its secondaries, for redundancy.
+- **The misconfiguration:** when the server accepts AXFR from anyone instead of only its secondaries, a single query hands over the complete map of the domain.
+- **Building a `dig` query** from three parts: the server to ask (`@server`), the domain, and the query type, plus `-p` for a non-standard port. Without a type, dig only asks for an A record.
+- Free-text records (TXT) are a classic place to leave information that should never be public.
+
+### SOC perspective
+
+- An open zone transfer is a reconnaissance gift: every subdomain and internal host (dev, vpn, admin...) becomes visible, including the ones never meant to be exposed.
+- Remediation: restrict AXFR to the IPs of the secondary servers (`allow-transfer` in BIND), ideally authenticated with TSIG keys.
+- Detection: alert on AXFR requests coming from any IP that is not a known secondary server, and review TXT records for sensitive content.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
