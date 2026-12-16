@@ -143,6 +143,30 @@ A capture contains an authentication to a web service. The goal is to recover th
 
 ---
 
+## IP – Time To Live
+
+- **Date:** December 16, 2026
+- **Type:** network capture analysis (`.pcap`)
+- **Tools:** Wireshark
+
+### Context
+
+A capture contains a series of pings sent with increasing TTL values. The goal is to find the TTL needed to reach the target host.
+
+### What I learned
+
+- **The TTL is a hop counter, not a time.** Each router decrements it by 1; when it reaches 0, the router drops the packet and sends back an ICMP error. This is exactly how `traceroute` maps a path.
+- **Reading the ICMP types:** Echo Request (type 8) is the ping sent, Echo Reply (type 0) means the target answered, and Time-to-live exceeded (type 11) means the packet died on the way.
+- **Method:** filter on `icmp`, find the first Echo Reply, match it to its Echo Request through the sequence number, then read the TTL in the IP header of the request.
+- **Trap avoided:** read the TTL of the packet that was sent, not the one of the reply, which starts from the target's own default value.
+
+### SOC perspective
+
+- Bursts of ICMP Time-to-live exceeded messages, or pings with steadily increasing TTLs, are the signature of a traceroute: often harmless, but also an attacker's first step to map the network.
+- The TTL of incoming packets also gives a rough OS fingerprint (Linux usually starts at 64, Windows at 128), which helps spot a host that does not match its expected profile.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
