@@ -119,6 +119,30 @@ The SOC team of a fictional company asks for help with a suspicious Kerberos log
 
 ---
 
+## Twitter Authentication
+
+- **Date:** December 16, 2026
+- **Points:** 5
+- **Type:** network capture analysis (`.pcap`)
+- **Tools:** Wireshark, CyberChef
+
+### Context
+
+A capture contains an authentication to a web service. The goal is to recover the password that was sent.
+
+### What I learned
+
+- **HTTP Basic authentication is encoding, not encryption.** The browser sends `Authorization: Basic <value>`, where the value is simply `user:password` in Base64. Anyone who sees the request can reverse it instantly, with no key.
+- **Encoding, encryption and hashing are three different things:** encoding is reversible by anyone (Base64), encryption is reversible only with a key (AES), and hashing is designed to be one-way (bcrypt, Argon2). Passwords should be stored hashed, and sent only over an encrypted channel.
+- **Copy data exactly.** My first decode ended with a stray character because I had copied the trailing `\r\n` of the HTTP header along with the value. Since `r` and `n` are valid Base64 characters, the decoder accepted them and produced garbage. One extra character is enough to break a decode, a hash or an IOC search.
+
+### SOC perspective
+
+- `Authorization: Basic` over plain HTTP (port 80) is an immediate finding: credentials are exposed to anyone on the path. Basic auth is only acceptable over TLS.
+- In proxy or IDS logs, look for Basic auth headers on non-TLS traffic, and treat any credentials seen in cleartext as compromised: reset them.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
