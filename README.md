@@ -9,12 +9,14 @@ This is where I document what I learn on training platforms (Root-Me, Hackropole
 ## Contents
 
 - [Root-Me – Network](root-me/network.md)
+- [CyberDefenders – Network Forensics](cyberdefenders/network-forensics.md)
 
 ## Progress
 
 | Platform | Challenges solved | Points |
 | --- | --- | --- |
 | Root-Me | 10 | 105 |
+| CyberDefenders | 1 lab | – |
 
 ## About me
 
