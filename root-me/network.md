@@ -282,6 +282,7 @@ A file with a meaningless `.bin` extension was recovered from a hacker's compute
 ## SNMP – Authentication
 
 - **Date:** December 16, 2026
+- **Points:** 35
 - **Type:** network capture analysis (`.pcap`) + offline password cracking
 - **Tools:** Wireshark, hashcat, a small Python script (Kali Linux)
 
