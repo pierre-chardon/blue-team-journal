@@ -16,7 +16,7 @@ This is where I document what I learn on training platforms (Root-Me, Hackropole
 | Platform | Challenges solved | Points |
 | --- | --- | --- |
 | Root-Me | 10 | 105 |
-| CyberDefenders | 1 lab | – |
+| CyberDefenders | 2 labs | – |
 
 ## About me
 

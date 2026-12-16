@@ -35,3 +35,39 @@ A capture from a Windows network where an attacker abused name-resolution fallba
 - **Detection:** LLMNR/NBT-NS responses coming from a host that is not a DNS server, one host answering many different names, and NTLM logons (event ID 4624, logon type 3) from an unusual source to sensitive machines.
 - **Response:** reset the exposed account, isolate the rogue host, and check what the attacker accessed on the target machine.
 - MITRE ATT&CK: **T1557.001** (LLMNR/NBT-NS Poisoning and SMB Relay), followed by **T1021.002** (SMB/Windows Admin Shares) for the lateral movement.
+
+---
+
+## RetailBreach (web application attack)
+
+- **Date:** December 16, 2026
+- **Level:** easy – 7 questions
+- **Tools:** Wireshark
+
+### Scenario
+
+An online shop sees late-night admin logins and customer account anomalies. From a capture of web traffic, the goal is to rebuild how the attacker got in and what they did.
+
+### The attack chain, as seen on the wire
+
+1. **Reconnaissance:** a directory brute force against the site, recognisable by its burst of requests, mostly 404s, and by the tool's default User-Agent.
+2. **Stored XSS:** a script posted in a user-content form. It reads `document.cookie` and sends it to an external server.
+3. **Session hijacking:** when an admin views the poisoned page, their session cookie leaks. The attacker reuses it and becomes the admin, without any password.
+4. **Path traversal / LFI:** with admin access, the attacker abuses a script that displays files, using `../` sequences to read a sensitive system file outside the web root.
+
+### Method and Wireshark filters
+
+- Start with an overview before reading packets: **Statistics → Conversations** to spot the noisy client, **Statistics → HTTP → Requests** to see the enumerated paths.
+- `http.request` plus a **User-Agent** column (right click → *Apply as Column*) to name the tool.
+- `http.request.method == "POST"` and `http contains "script"` to find the injection; the *HTML Form URL Encoded* section shows the decoded fields.
+- The **Referer** header revealed which page carried the payload; then `http.request.uri contains "<page>" && ip.src != <attacker>` gave the victim's first visit.
+- **View → Time Display Format → UTC Date and Time of Day** for absolute timestamps.
+- The stolen token was confirmed from both sides: in the exfiltration URL and in the attacker's later `Cookie` headers.
+
+### SOC perspective
+
+- **Detection:** bursts of 404s from one IP and known tool User-Agents; `<script>` or `../` in parameters; requests to unknown external hosts carrying cookie-like strings; the same session ID used from two IPs and two User-Agents within minutes.
+- **Prevention:** output encoding and a Content Security Policy against XSS; `HttpOnly` and `Secure` on session cookies; an allowlist of files in any viewer script; a WAF with the OWASP CRS, which flags both the script tag and the traversal pattern.
+- **Response:** invalidate the admin sessions server-side (a password reset alone leaves the stolen session valid), remove the stored payload, and review what the attacker read through the traversal.
+- This mirrors my final project, where ModSecurity with the OWASP CRS and custom Wazuh rules (T1595 active scanning, T1083 file discovery) covered the same steps from the defender's side.
+- MITRE ATT&CK: **T1595.003** (Wordlist Scanning), **T1189 / T1059.007** (JavaScript execution through the web page), **T1539** (Steal Web Session Cookie), **T1083** (File and Directory Discovery).
