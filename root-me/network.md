@@ -171,6 +171,7 @@ A capture contains a series of pings sent with increasing TTL values. The goal i
 ## DNS – Zone Transfer
 
 - **Date:** December 16, 2026
+- **Points:** 15
 - **Type:** live DNS reconnaissance
 - **Tools:** dig (Kali Linux)
 
