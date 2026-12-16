@@ -146,6 +146,7 @@ A capture contains an authentication to a web service. The goal is to recover th
 ## IP – Time To Live
 
 - **Date:** December 16, 2026
+- **Points:** 15
 - **Type:** network capture analysis (`.pcap`)
 - **Tools:** Wireshark
 
