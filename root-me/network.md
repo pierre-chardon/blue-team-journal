@@ -228,6 +228,7 @@ A Cisco router configuration file is provided. The goal is to recover the `enabl
 ## LDAP – Null Bind
 
 - **Date:** December 16, 2026
+- **Points:** 15
 - **Type:** live directory reconnaissance
 - **Tools:** ldapsearch (Kali Linux)
 
