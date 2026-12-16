@@ -14,7 +14,7 @@ This is where I document what I learn on training platforms (Root-Me, Hackropole
 
 | Platform | Challenges solved | Points |
 | --- | --- | --- |
-| Root-Me | 8 | 60 |
+| Root-Me | 8 | 75 |
 
 ## About me
 

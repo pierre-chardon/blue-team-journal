@@ -198,6 +198,7 @@ A DNS server, listening on a non-standard port, is authoritative for a domain. T
 ## CISCO – Password
 
 - **Date:** December 16, 2026
+- **Points:** 15
 - **Type:** configuration file analysis + hash verification
 - **Tools:** Cisco type 7 decoder, openssl (Kali Linux)
 
