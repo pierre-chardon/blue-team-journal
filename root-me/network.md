@@ -256,6 +256,7 @@ An LDAP directory is exposed on the network. An intruder has set up a new branch
 ## Bluetooth – Unknown File
 
 - **Date:** December 16, 2026
+- **Points:** 15
 - **Type:** file identification + Bluetooth capture analysis
 - **Tools:** `file`, Wireshark, `sha1sum` (Kali Linux)
 
