@@ -225,6 +225,33 @@ A Cisco router configuration file is provided. The goal is to recover the `enabl
 
 ---
 
+## LDAP – Null Bind
+
+- **Date:** December 16, 2026
+- **Type:** live directory reconnaissance
+- **Tools:** ldapsearch (Kali Linux)
+
+### Context
+
+An LDAP directory is exposed on the network. An intruder has set up a new branch somewhere under the root. The goal is to read its data without any credentials and recover an email address.
+
+### What I learned
+
+- **LDAP basics:** a directory is a tree of entries. A **DN** (Distinguished Name) is the path to a node, read from right to left: `dc` (domain components) form the root, `ou` (organizational units) are branches, and entries hold attributes (`uid`, `cn`, `mail`...).
+- **Bind types:** authenticated (user + password), unauthenticated (user, no password) and **null bind** (no user, no password), which is anonymous access.
+- **`ldapsearch` essentials:** `-x` for a simple bind (null bind when no user is given), `-H ldap://host:port` for the server, `-b` for the search base.
+- **ACLs are applied per branch.** The anonymous bind was refused at the root (`50 Insufficient access`), yet a specific branch was readable. Since the root could not be listed, the branch DN had to be inferred from the context and used directly as the search base.
+- Reading an error message carefully is part of the method: "insufficient access" meant the bind worked and only the scope was wrong.
+
+### SOC perspective
+
+- Anonymous LDAP access exposes users, emails, groups and sometimes descriptions holding passwords: a ready-made target list for phishing or password spraying.
+- An access denied at the root does not mean the directory is safe: every branch has its own rules and needs auditing.
+- Remediation: disable anonymous binds (on Active Directory, check the dsHeuristics setting and LDAP signing / channel binding), and restrict any branch that must stay public.
+- Detection: monitor anonymous binds and broad searches (`(objectClass=*)` on large scopes) from unexpected hosts.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
