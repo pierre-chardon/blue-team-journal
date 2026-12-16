@@ -279,6 +279,33 @@ A file with a meaningless `.bin` extension was recovered from a hacker's compute
 
 ---
 
+## SNMP – Authentication
+
+- **Date:** December 16, 2026
+- **Type:** network capture analysis (`.pcap`) + offline password cracking
+- **Tools:** Wireshark, hashcat, a small Python script (Kali Linux)
+
+### Context
+
+A capture contains SNMP traffic between a manager and a network device. The goal is to recover the user's authentication password.
+
+### What I learned
+
+- **SNMPv3 replaces community strings with the USM model:** a username plus separate options for **authentication** (an HMAC signature) and **privacy** (encryption). "v3" does not mean encrypted.
+- **Reading `msgFlags` as a bit field:** `0x01` auth, `0x02` privacy, `0x04` reportable. The capture used `authNoPriv`: messages were signed but readable in cleartext. The first exchange without security was the **engine ID discovery**.
+- **The password never travels.** RFC 3414 repeats it to fill 1 MB, hashes it, localizes the key with the agent's engine ID, then signs each message with a 12-byte HMAC computed over the message with the signature field set to zeros. Capturing one signed packet is enough to test candidates offline.
+- **Building the hashcat input** (mode 25000) from the packet hex, the engine ID and the signature, with the signature zeroed inside the packet. Two pitfalls: a field length limit in hashcat's format (the message ID), and copying a clean hex stream instead of a hex dump.
+- **Read the tool's warnings.** rockyou and the dictionary provided by Root-Me both came back exhausted. The reason was in hashcat's first lines: its kernel only accepts passwords of 8 characters or more, so a third of the dictionary was silently rejected. A short Python script implementing RFC 3414 without that limit (validated first on hashcat's own example hash) found the password.
+- **Read the challenge resources before a 4-hour brute force:** the intended wordlist was listed there.
+
+### SOC perspective
+
+- SNMPv3 in `authNoPriv` still exposes everything the device reports (configuration, interfaces, routes): use `authPriv` with AES.
+- A short or dictionary password breaks the protection entirely, whatever the hash algorithm: the deliberate 1 MB key derivation only slows each guess down.
+- Remediation: long random SNMP passwords, SHA-2 based authentication where supported, SNMP restricted to a management network with ACLs, and SNMP v1/v2c disabled.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
