@@ -70,4 +70,4 @@ An online shop sees late-night admin logins and customer account anomalies. From
 - **Prevention:** output encoding and a Content Security Policy against XSS; `HttpOnly` and `Secure` on session cookies; an allowlist of files in any viewer script; a WAF with the OWASP CRS, which flags both the script tag and the traversal pattern.
 - **Response:** invalidate the admin sessions server-side (a password reset alone leaves the stolen session valid), remove the stored payload, and review what the attacker read through the traversal.
 - This mirrors my final project, where ModSecurity with the OWASP CRS and custom Wazuh rules (T1595 active scanning, T1083 file discovery) covered the same steps from the defender's side.
-- MITRE ATT&CK: **T1595.003** (Wordlist Scanning), **T1189 / T1059.007** (JavaScript execution through the web page), **T1539** (Steal Web Session Cookie), **T1083** (File and Directory Discovery).
+- MITRE ATT&CK: **T1595.003** (Wordlist Scanning), **T1059.007** (JavaScript), **T1539** (Steal Web Session Cookie), **T1083** (File and Directory Discovery).
