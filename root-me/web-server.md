@@ -100,3 +100,27 @@ A page only lets in a specific "browser", identified by its User-Agent.
 
 - A User-Agent is a hint, never an access control or a proof of identity.
 - Still useful for detection: default tool User-Agents (gobuster, sqlmap, curl, python-requests) on a public site are cheap, high-signal alerts, as in the CyberDefenders RetailBreach lab. Attackers can change them, so detection should also rely on behaviour (request rate, error ratio).
+
+---
+
+## Weak Password
+
+- **Date:** December 18, 2026
+- **Points:** 10
+- **Type:** default / weak credentials
+- **Tools:** web browser
+
+### Context
+
+A page protected by HTTP Basic authentication, managed by an administrator described as lacking imagination.
+
+### What I learned
+
+- **HTTP Basic authentication from the attacker's side:** the browser itself shows the login box, then sends the credentials Base64-encoded in the `Authorization` header (the same mechanism as the Root-Me Twitter challenge, seen from the network side).
+- **Try default credentials before any brute force.** Default usernames and passwords left as they were at installation, or a password reused from the username, are the first guesses an attacker makes, by hand, in a few seconds.
+
+### SOC perspective
+
+- Default and weak credentials remain one of the most common initial access vectors (MITRE ATT&CK **T1078.001**, Default Accounts).
+- Prevention: change every default credential at installation, enforce a password policy that bans passwords equal to the username or found in breach lists, add MFA and lockout or rate limiting on administration pages, and never expose admin interfaces to the Internet.
+- Detection: failed logins on admin interfaces from external IPs, logins with generic account names (`admin`, `root`, `test`), and a success right after a short series of failures.
