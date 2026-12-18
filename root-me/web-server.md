@@ -124,3 +124,29 @@ A page protected by HTTP Basic authentication, managed by an administrator descr
 - Default and weak credentials remain one of the most common initial access vectors (MITRE ATT&CK **T1078.001**, Default Accounts).
 - Prevention: change every default credential at installation, enforce a password policy that bans passwords equal to the username or found in breach lists, add MFA and lockout or rate limiting on administration pages, and never expose admin interfaces to the Internet.
 - Detection: failed logins on admin interfaces from external IPs, logins with generic account names (`admin`, `root`, `test`), and a success right after a short series of failures.
+
+---
+
+## PHP – Command Injection
+
+- **Date:** December 18, 2026
+- **Points:** 10
+- **Type:** OS command injection
+- **Tools:** web browser (form + view source)
+
+### Context
+
+A "ping service" takes an IP address in a form and shows the result. The goal is to divert it and read the application's source file.
+
+### What I learned
+
+- **The flaw in one line:** the PHP code pasted the form input straight into a shell command (`shell_exec("... ping -c 3 " . $_POST["ip"])`). Anything typed in the field becomes part of a bash command run on the server.
+- **Shell separators chain commands:** `;` (always), `&&` (only if the first succeeds), `|` (pipe). Typing a valid IP, a separator, then a second command executed it on the server.
+- **Method:** first prove the injection with a harmless command (`ls`, `whoami`), then read the target. On the way, I first ran the payload in my own Kali terminal before understanding that the injection belongs in the web form, on the remote server.
+- **Two details that matter:** PHP code read through a web page is hidden by the browser (its tags look like HTML), so view source shows it; and Linux files starting with a dot are hidden from `ls` unless `-a` is used.
+
+### SOC perspective
+
+- Command injection gives remote code execution with the web server's rights (MITRE ATT&CK **T1190**, Exploit Public-Facing Application, then **T1059.004**, Unix Shell). From there an attacker reads secrets, drops a web shell or pivots.
+- Prevention: never pass user input to a shell; use language functions instead of system commands, or strictly validate the input (here, an IP address only) and escape it (`escapeshellarg`). Run the web server with minimal rights.
+- Detection: shell metacharacters (`;`, `&&`, `|`, backticks, `$(`) in form parameters, a WAF rule set such as the OWASP CRS, and on the host, the web server process spawning unexpected children (`sh`, `cat`, `whoami`, `curl`), which auditd or an EDR can flag.
