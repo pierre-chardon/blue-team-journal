@@ -49,3 +49,29 @@ An intranet skips authentication for visitors coming from private IP addresses (
 
 - **Prevention:** the edge proxy must overwrite (not append to) `X-Forwarded-For`, and the application must only trust it when the request comes from a known proxy. Network location should never replace authentication: this is the zero trust principle.
 - **Detection:** requests arriving from the Internet with a private address in `X-Forwarded-For`, or with several conflicting forwarding headers (`X-Forwarded-For`, `X-Real-IP`, `Client-IP`), are a classic spoofing signal for a WAF or SIEM rule.
+
+---
+
+## HTTP – Open Redirect
+
+- **Date:** December 18, 2026
+- **Points:** 10
+- **Type:** parameter tampering
+- **Tools:** browser (view source), `md5sum`, curl (Kali Linux)
+
+### Context
+
+A page offers redirect buttons to a few social networks. The goal is to redirect to any other domain.
+
+### What I learned
+
+- **Open redirect:** a page that forwards visitors to the address given in a parameter. Without strict checks, an attacker can build a link that starts with a trusted domain and lands on a phishing site.
+- **Spot the integrity parameter.** Each link carried the destination plus a second 32-character hex value. Its length suggested MD5; hashing the visible URL with `echo -n ... | md5sum` reproduced it exactly, which proved the hypothesis before using it.
+- **An unkeyed hash is not a protection.** Anyone can compute the MD5 of any URL. A real integrity check needs a secret key (an HMAC) or, better, an allowlist of destinations.
+- Two pitfalls on the way: the destination and the hash must cover exactly the same string (`google.com` is not `https://google.com`), and URLs containing `&` must be quoted in the shell, otherwise everything after it is cut off and run in the background.
+
+### SOC perspective
+
+- Open redirects are a favourite in phishing: the link shown in an email points to a legitimate domain, so users and some filters trust it.
+- Prevention: redirect only to an allowlist of destinations (or to relative paths), or sign the parameter with an HMAC using a server-side secret; show an interstitial page when leaving the site.
+- Detection: redirect parameters (`url=`, `next=`, `redirect=`, `return=`) pointing to external domains, especially in links reported from phishing emails.
