@@ -75,3 +75,28 @@ A page offers redirect buttons to a few social networks. The goal is to redirect
 - Open redirects are a favourite in phishing: the link shown in an email points to a legitimate domain, so users and some filters trust it.
 - Prevention: redirect only to an allowlist of destinations (or to relative paths), or sign the parameter with an HMAC using a server-side secret; show an interstitial page when leaving the site.
 - Detection: redirect parameters (`url=`, `next=`, `redirect=`, `return=`) pointing to external domains, especially in links reported from phishing emails.
+
+---
+
+## HTTP – User-Agent
+
+- **Date:** December 18, 2026
+- **Points:** 10
+- **Type:** HTTP header manipulation
+- **Tools:** curl (Kali Linux)
+
+### Context
+
+A page only lets in a specific "browser", identified by its User-Agent.
+
+### What I learned
+
+- **HTTP headers vs HTML:** HTML is the page content; HTTP headers are the metadata around each request and response (`Host`, `Cookie`, `User-Agent`, `X-Forwarded-For`...).
+- **The User-Agent is declared by the client.** Browsers send something like `Mozilla/5.0 ...`, curl sends `curl/8.x`, tools such as gobuster send their own name. `curl -A <value>` replaces it with anything; `-v` shows the headers actually sent (lines starting with `>`).
+- **Shell quotes are not part of the value:** `-A 'value'` and `-A value` send the same header; the quotes only protect special characters from the shell.
+- Same mistake as the IP restriction bypass: the server trusted information the client controls.
+
+### SOC perspective
+
+- A User-Agent is a hint, never an access control or a proof of identity.
+- Still useful for detection: default tool User-Agents (gobuster, sqlmap, curl, python-requests) on a public site are cheap, high-signal alerts, as in the CyberDefenders RetailBreach lab. Attackers can change them, so detection should also rely on behaviour (request rate, error ratio).
