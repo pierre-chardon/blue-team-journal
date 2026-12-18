@@ -307,6 +307,33 @@ A capture contains SNMP traffic between a manager and a network device. The goal
 
 ---
 
+## NTLM – Authentication
+
+- **Date:** December 18, 2026
+- **Points:** 10
+- **Type:** network capture analysis (`.pcap`) + offline password cracking
+- **Tools:** Wireshark, hashcat (Kali Linux)
+
+### Context
+
+A SOC team flags a suspicious NTLM authentication over SMB. From the capture, the goal is to recover the user's password.
+
+### What I learned
+
+- **NTLM in three messages:** NEGOTIATE (the client asks to authenticate), CHALLENGE (the server sends an 8-byte random challenge) and AUTH (the client answers with its user, domain and a response computed from the challenge and its password hash). The password never travels.
+- **Building a NetNTLMv2 hash** (hashcat mode 5600): `User::Domain:ServerChallenge:NTProofStr:Blob`. The server challenge comes from the CHALLENGE message; the NTProofStr is the first 16 bytes of the NTLMv2 response, and the blob is everything after it.
+- **The username's case does not matter for cracking:** NTLMv2 uppercases the username before computing the hash. The flag still expected the userPrincipalName in its usual form (`user@dns-domain`).
+- **Speed comparison:** about 625,000 guesses per second here, against about 600 for SNMPv3 two days earlier. The SNMP key derivation hashes 1 MB per guess; NetNTLMv2 only runs a few HMAC-MD5. A weak password fell in about a second.
+- This is the other half of the CyberDefenders PoisonedCredentials lab: there, a victim's NTLM authentication was captured by a rogue host; here, the captured exchange is cracked offline.
+
+### SOC perspective
+
+- Any captured NetNTLMv2 exchange gives an attacker unlimited offline guesses, without lockouts or logs: password strength is the only protection.
+- Prevention: disable LLMNR/NBT-NS to stop easy captures, require SMB signing against relay, restrict or audit NTLM through Group Policy and prefer Kerberos, and ban breached passwords.
+- Detection: NTLM authentications from unexpected hosts (event ID 4624 with authentication package NTLM, logon type 3), and NTLM use where Kerberos is expected.
+
+---
+
 ## Key takeaway from this series
 
 Legacy protocols (FTP, Telnet, plain HTTP) were designed before network confidentiality was a concern. Spotting them in a capture, whether in Wireshark or in a raw hex dump, and explaining why they are a problem is one of an analyst's basic reflexes.
