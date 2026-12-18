@@ -150,3 +150,29 @@ A "ping service" takes an IP address in a form and shows the result. The goal is
 - Command injection gives remote code execution with the web server's rights (MITRE ATT&CK **T1190**, Exploit Public-Facing Application, then **T1059.004**, Unix Shell). From there an attacker reads secrets, drops a web shell or pivots.
 - Prevention: never pass user input to a shell; use language functions instead of system commands, or strictly validate the input (here, an IP address only) and escape it (`escapeshellarg`). Run the web server with minimal rights.
 - Detection: shell metacharacters (`;`, `&&`, `|`, backticks, `$(`) in form parameters, a WAF rule set such as the OWASP CRS, and on the host, the web server process spawning unexpected children (`sh`, `cat`, `whoami`, `curl`), which auditd or an EDR can flag.
+
+---
+
+## API – Broken Access
+
+- **Date:** December 18, 2026
+- **Points:** 15
+- **Type:** broken object level authorization (BOLA / IDOR)
+- **Tools:** Swagger UI, web browser
+
+### Context
+
+A note-taking platform built entirely on a REST API, documented with Swagger. Each user can store one private note. The goal is to check that notes really are private.
+
+### What I learned
+
+- **BOLA**, number one in the OWASP API Security Top 10: the API checks that the user is logged in, but not that the requested object belongs to them.
+- **Map the API with its Swagger documentation:** list the routes, register, log in (the session is kept in a cookie), then look at how the API identifies objects. My profile revealed a sequential numeric user ID, so earlier accounts exist, the first one most likely the administrator.
+- **Read where a parameter is actually sent.** The documented profile route took no ID at all and relied on the session, so changing the value I typed had no effect. Checking the generated request showed it.
+- **Undocumented routes still exist.** Following REST conventions, a route reading a user by ID was reachable even though Swagger did not list it, and it returned another user's data without any ownership check.
+
+### SOC perspective
+
+- BOLA is invisible to most WAFs: each request is well formed and authenticated. Detection has to rely on behaviour.
+- Detection: one session requesting many different object IDs in sequence (enumeration), access to objects not linked to the session's user, and calls to undocumented routes (compare API logs with the published specification).
+- Prevention: an ownership check on every object access, server-side; random identifiers (UUIDs) instead of sequential ones to slow enumeration, without relying on them alone; and automated authorization tests in the API pipeline.
