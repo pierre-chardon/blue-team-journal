@@ -225,3 +225,27 @@ A simple page whose source code holds the starting hint.
 - Directory listing turns any forgotten file (backups, exports, credentials) into a public download. It is a classic finding in vulnerability scans.
 - Prevention: disable listing on the web server (`autoindex off` in Nginx, `Options -Indexes` in Apache), keep sensitive files outside the web root, and never store credentials in web-accessible files.
 - Detection: requests on folder URLs that return an index page ("Index of /..."), and bulk downloads from a listed folder by a single client.
+
+---
+
+## HTTP – Headers
+
+- **Date:** December 18, 2026
+- **Points:** 15
+- **Type:** HTTP header manipulation
+- **Tools:** curl (Kali Linux)
+
+### Context
+
+A page that only reveals its content to an administrator, with the hint that a response holds more than its content.
+
+### What I learned
+
+- **Every HTTP response starts with headers** that the browser does not display. `curl -i` prints them before the body (`| head -15` keeps only the top), and in the browser they sit under *Response headers* in the developer tools, not *Request headers*.
+- **A non-standard response header gave away the access logic:** the server announced the visitor's admin status in a custom header. Sending the same header back with `curl -H` and a "true"-like value was enough to be treated as an administrator.
+- Third time today the same lesson: the server trusted a value the client controls (`X-Forwarded-For`, `User-Agent`, and now a custom header).
+
+### SOC perspective
+
+- Prevention: authorization must come from the server-side session, never from a header the client can set; remove debug or internal headers before production, as they leak logic and versions (`Server`, `X-Powered-By` and custom ones).
+- Detection: incoming requests carrying internal or debug header names that normal clients never send are a strong signal of manual tampering.
